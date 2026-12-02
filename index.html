@@ -93,13 +93,14 @@ function admin(){
 function bind(){
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{fil=b.dataset.f;draw()});
- on("lg",async()=>{err=msg="";const r=await sb.auth.signInWithPassword({email:un($("lu").value)+"@grad14.app",password:$("lp").value});if(r.error){err="رقم التسجيل أو كلمة المرور غير صحيحة";draw()}});
+ on("lg",async()=>{err=msg="";const r=await sb.auth.signInWithPassword({email:un($("lu").value)+"@grad14.app",password:$("lp").value});if(r.error){err=(/confirm/i.test(r.error.message)?"الحساب غير مفعّل":"رقم التسجيل أو كلمة المرور غير صحيحة")+" ("+r.error.message+")";draw()}});
  on("su",async()=>{err=msg="";const n=$("sn").value.trim(),m=$("sm").value.trim(),u=un($("sr").value),p=$("sp").value;
  if(!n||!m||!/^[a-z0-9]+$/.test(u)||p.length<6){err="أكمل الحقول: رقم التسجيل أرقام أو حروف إنجليزية، وكلمة المرور 6 أحرف فأكثر";return draw()}
  const r=await sb.auth.signUp({email:u+"@grad14.app",password:p});
- if(r.error||!r.data.session){err=r.error&&/registered|exists/i.test(r.error.message)?"هذا الرقم له حساب، استخدم تسجيل الدخول":"تعذر إنشاء الحساب";return draw()}
+ if(r.error||!r.data.session){err=r.error?(/registered|exists/i.test(r.error.message)?"هذا الرقم له حساب، استخدم تسجيل الدخول":"تعذر إنشاء الحساب ("+r.error.message+")"):"أُنشئ الحساب لكن تأكيد البريد ما زال مفعّلاً في Supabase، عطّله ثم أعد المحاولة";return draw()}
  const x=await sb.from("students").insert({name:n,major:m,reg:u,user_id:r.data.user.id});
  if(x.error&&x.error.code==="23505")await sb.rpc("claim_student",{p_reg:u});
+ if(x.error&&x.error.code!=="23505"){err="أُنشئ الحساب لكن تعذر حفظ بياناتك ("+x.error.message+")"}
  await load();draw()});
  on("go",()=>add($("fn").value,$("fm").value,$("fr").value,true));
  on("adda",()=>add($("an").value,$("am").value,$("ar").value,false));
