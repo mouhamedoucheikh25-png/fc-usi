@@ -35,7 +35,7 @@ let S={},P={},E={},A={},cfg={date:"2027-05-28",fee:0};
 const $=id=>document.getElementById(id);
 const un=v=>String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\s/g,"").toLowerCase();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const nf=n=>Number(n||0).toLocaleString("ar-EG");
+const nf=n=>Number(n||0).toLocaleString("en-US");
 const ids=()=>Object.keys(S);
 const ranked=()=>ids().filter(i=>P[i]).sort((a,b)=>P[a].paidAt-P[b].paidAt);
 const majors=()=>[...new Set(ids().map(i=>S[i].major))].sort();
@@ -75,7 +75,7 @@ function rec(){
  if(!s)return `<div class="c"><h2>استلام المعدات</h2><div class="m">سجّل نفسك أولاً من تبويب التسجيل.</div></div>`;
  const d=EQ.filter(([k])=>E[me]&&E[me][k]);
  if(!d.length)return `<div class="c"><h2>استلام المعدات</h2><div class="m">لم تسجّل اللجنة تسليمك أي معدات بعد.</div></div>`;
- if(A[me])return `<div class="c"><h2>تم الإقرار ✅</h2><div class="m">أقررت باستلام (${esc(A[me].items.map(k=>(EQ.find(e=>e[0]===k)||[0,k])[1]).join("، "))}) سليمة بتاريخ ${new Date(A[me].at).toLocaleDateString("ar")}.</div></div>`;
+ if(A[me])return `<div class="c"><h2>تم الإقرار ✅</h2><div class="m">أقررت باستلام (${esc(A[me].items.map(k=>(EQ.find(e=>e[0]===k)||[0,k])[1]).join("، "))}) سليمة بتاريخ ${new Date(A[me].at).toLocaleDateString("en-GB")}.</div></div>`;
  return `<div class="c"><h2>إقرار استلام المعدات</h2><div class="i">${esc(s.name)}<small>${esc(s.major)} · ${esc(s.reg)}</small></div><div class="m" style="margin-top:10px">المعدات المسجَّلة لك: <b>${esc(d.map(e=>e[1]).join("، "))}</b></div><div class="ak"><label><input type="checkbox" id="ackc"><span>أقرّ بأنني استلمت المعدات المذكورة أعلاه سليمة وكاملة، وأتحمّل مسؤوليتها بعد الاستلام، ولا تتحمّل اللجنة التحضيرية أي مسؤولية عنها بعد ذلك.</span></label></div><button class="pri" id="ack">تأكيد الاستلام</button></div>`;
 }
 function honor(){
@@ -87,7 +87,7 @@ function admin(){
  const l=ids().filter(i=>(!q||(S[i].name+S[i].reg+S[i].major).includes(q))).sort((a,b)=>S[a].name.localeCompare(S[b].name,"ar"));
  return `<div class="c"><h2>الإعدادات</h2><input id="cdt" type="date" value="${esc(cfg.date)}"><input id="cfe" type="number" placeholder="رسوم التخرج" value="${cfg.fee||""}"><button class="sm" id="svc">حفظ</button> <button class="sm" id="csv">تصدير CSV</button></div>
  <div class="c"><h2>إضافة طالب يدوياً</h2>${err?`<div class="m e">${esc(err)}</div>`:""}<input id="an" placeholder="الاسم"><input id="am" placeholder="التخصص"><input id="ar" placeholder="رقم التسجيل" inputmode="numeric"><button id="adda">إضافة</button></div>
- <div class="c"><h2>الطلاب (${nf(l.length)})</h2><input id="sq" placeholder="بحث بالاسم أو الرقم أو التخصص" value="${esc(q)}">${l.map(i=>`<div class="r" style="align-items:flex-start"><div class="i"><b>${esc(S[i].name)}</b><small>${esc(S[i].major)} · ${esc(S[i].reg)}${A[i]?` · ✅ أقرّ بالاستلام ${new Date(A[i].at).toLocaleDateString("ar")} <button class="sm bad" data-a="${i}">إلغاء</button>`:""}</small>
+ <div class="c"><h2>الطلاب (${nf(l.length)})</h2><input id="sq" placeholder="بحث بالاسم أو الرقم أو التخصص" value="${esc(q)}">${l.map(i=>`<div class="r" style="align-items:flex-start"><div class="i"><b>${esc(S[i].name)}</b><small>${esc(S[i].major)} · ${esc(S[i].reg)}${A[i]?` · ✅ أقرّ بالاستلام ${new Date(A[i].at).toLocaleDateString("en-GB")} <button class="sm bad" data-a="${i}">إلغاء</button>`:""}</small>
  <div class="tg"><button class="sm ${P[i]?"ok":""}" data-p="${i}">${P[i]?"دفع ✔ (إلغاء)":"تسجيل الدفع"}</button>${EQ.map(([k,n])=>`<button class="sm ${E[i]&&E[i][k]?"ok":""}" data-e="${i}|${k}">${n}</button>`).join("")}<button class="sm bad" data-d="${i}">حذف</button></div></div></div>`).join("")}</div>`;
 }
 function bind(){
