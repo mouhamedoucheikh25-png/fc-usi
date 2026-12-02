@@ -71,7 +71,7 @@ function home(){
 }
 function regv(){
  const s=S[me];
- if(s)return `<div class="c"><h2>تم تسجيلك ✅</h2><div class="i">${esc(s.name)}<small>${esc(s.major)} · رقم التسجيل ${esc(s.reg)}</small></div><div class="m" style="margin-top:10px">${P[me]?`دفعت الرسوم، ترتيبك في لائحة التكريم: <b>${nf(ranked().indexOf(me)+1)}</b>`:"لم تُسجَّل رسومك بعد، تواصل مع اللجنة المالية."}</div></div>`;
+ if(s)return `<div class="c"><h2>تم تسجيلك ✅</h2><div class="i">${esc(s.name)}<small>${esc(s.major)} · رقم التسجيل ${esc(s.reg)}</small></div><div class="m" style="margin-top:10px">${P[me]?`دفعت الرسوم، ترتيبك العام: <b>${nf(ranked().indexOf(me)+1)}</b> · وفي قسمك: <b>${nf(ranked().filter(j=>S[j].major===s.major).indexOf(me)+1)}</b>`:"لم تُسجَّل رسومك بعد، تواصل مع اللجنة المالية."}</div></div>`;
  return `<div class="c"><h2>تسجيل طالب متخرج</h2>${msg?`<div class="m">${esc(msg)}</div>`:""}${err?`<div class="m e">${esc(err)}</div>`:""}<input id="fn" placeholder="الاسم الكامل">${mSel("fm")}<input id="fr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric"><button class="pri" id="go">تسجيل</button></div>`;
 }
 function rec(){
@@ -83,9 +83,9 @@ function rec(){
  return `<div class="c"><h2>إقرار استلام المعدات</h2><div class="i">${esc(s.name)}<small>${esc(s.major)} · ${esc(s.reg)}</small></div><div class="m" style="margin-top:10px">المعدات المسجَّلة لك: <b>${esc(d.map(e=>e[1]).join("، "))}</b></div><div class="ak"><label><input type="checkbox" id="ackc"><span>أقرّ بأنني استلمت المعدات المذكورة أعلاه سليمة وكاملة، وأتحمّل مسؤوليتها بعد الاستلام، ولا تتحمّل اللجنة التحضيرية أي مسؤولية عنها بعد ذلك.</span></label></div><button class="pri" id="ack">تأكيد الاستلام</button></div>`;
 }
 function honor(){
- let r=ranked();const all=r;if(fil)r=r.filter(i=>S[i].major===fil);
+ let r=ranked();const all=r;const dr=i=>all.filter(j=>S[j].major===S[i].major).indexOf(i)+1;if(fil)r=r.filter(i=>S[i].major===fil);
  const chips=`<div class="chips"><button class="${fil?"":"on"}" data-f="">الكل</button>${majors().map(m=>`<button class="${fil===m?"on":""}" data-f="${esc(m)}">${esc(m)}</button>`).join("")}</div>`;
- return `<div class="c"><h2>لائحة التكريم (حسب أسبقية الدفع)</h2>${chips}${r.length?r.map(i=>`<div class="r"><div class="n ${all.indexOf(i)<3?"g":""}">${nf(all.indexOf(i)+1)}</div><div class="i">${esc(S[i].name)}<small>${esc(S[i].major)}</small></div></div>`).join(""):'<div class="sub">لا أحد بعد.</div>'}</div>`;
+ return `<div class="c"><h2>لائحة التكريم (حسب أسبقية الدفع)</h2>${chips}${r.length?r.map(i=>`<div class="r"><div class="n ${(fil?dr(i):all.indexOf(i)+1)<=3?"g":""}">${nf(fil?dr(i):all.indexOf(i)+1)}</div><div class="i">${esc(S[i].name)}<small>${esc(S[i].major)} · ${fil?"ترتيبه العام "+nf(all.indexOf(i)+1):"ترتيبه في القسم "+nf(dr(i))}</small></div></div>`).join(""):'<div class="sub">لا أحد بعد.</div>'}</div>`;
 }
 function admin(){
  const l=ids().filter(i=>(!q||(S[i].name+S[i].reg+S[i].major).includes(q))).sort((a,b)=>S[a].name.localeCompare(S[b].name,"ar"));
