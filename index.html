@@ -42,6 +42,7 @@ const majors=()=>[...new Set(ids().map(i=>S[i].major))].sort();
 async function load(){
  const g=t=>sb.from(t).select("*");
  const [s,p,e,a,c,ad]=await Promise.all([g("students"),g("payments"),g("equipment"),g("acks"),g("settings").eq("id",1).maybeSingle(),sb.from("admins").select("user_id").eq("user_id",uid).maybeSingle()]);
+ if(s.error)err="تعذر قراءة البيانات ("+s.error.message+")";
  S={};P={};E={};A={};me=null;
  (s.data||[]).forEach(r=>{S[r.id]=r;if(r.user_id===uid)me=r.id});
  (p.data||[]).forEach(r=>P[r.student_id]={paidAt:+new Date(r.paid_at),amount:r.amount});
@@ -62,7 +63,7 @@ function draw(){
 function login(){return `${err?`<div class="m e">${esc(err)}</div>`:""}${msg?`<div class="m">${esc(msg)}</div>`:""}<div class="c"><h2>تسجيل الدخول</h2><input id="lu" placeholder="رقم التسجيل" inputmode="numeric" dir="ltr"><input id="lp" type="password" placeholder="كلمة المرور" dir="ltr"><button class="pri" id="lg">دخول</button></div><div class="c"><h2>حساب جديد (أول مرة فقط)</h2><input id="sn" placeholder="الاسم الكامل"><input id="sm" placeholder="التخصص"><input id="sr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric" dir="ltr"><input id="sp" type="password" placeholder="كلمة مرور (6 أحرف فأكثر)" dir="ltr"><button id="su">إنشاء الحساب</button></div>`}
 function home(){
  const r=ranked(),tot=r.reduce((a,i)=>a+Number(P[i].amount||0),0),del=ids().filter(i=>E[i]&&EQ.every(([k])=>E[i][k])).length;
- return `<div class="c"><h2>الوقت المتبقي للحفل</h2><div class="cd" id="cd"></div><div class="sub" style="margin:8px 0 0;text-align:center">${esc(cfg.date)}</div></div>
+ return `${err?`<div class="m e">${esc(err)}</div>`:""}<div class="c"><h2>الوقت المتبقي للحفل</h2><div class="cd" id="cd"></div><div class="sub" style="margin:8px 0 0;text-align:center">${esc(cfg.date)}</div></div>
  <div class="c"><h2>الإحصائيات</h2><div class="st"><div><b>${nf(ids().length)}</b><span>طالب مسجَّل</span></div><div><b>${nf(r.length)}</b><span>دفعوا الرسوم</span></div><div><b>${nf(ids().length-r.length)}</b><span>لم يدفعوا بعد</span></div><div><b>${nf(tot)}</b><span>إجمالي المحصَّل</span></div><div><b>${nf(del)}</b><span>استلموا كل المعدات</span></div><div><b>${nf(Object.keys(A).length)}</b><span>أقرّوا باستلام معداتهم</span></div></div></div>`;
 }
 function regv(){
@@ -132,6 +133,6 @@ function tick(){
 }
 setInterval(tick,1000);
 setInterval(async()=>{if(uid&&!/INPUT/.test(document.activeElement.tagName)){await load();draw()}},30000);
-sb.auth.onAuthStateChange(async(_,s)=>{uid=s&&s.user?s.user.id:null;if(uid)await load();else{S={};P={};E={};A={};me=null;adm=false}draw()});
+sb.auth.onAuthStateChange((_,s)=>{uid=s&&s.user?s.user.id:null;setTimeout(async()=>{if(uid)await load();else{S={};P={};E={};A={};me=null;adm=false}draw()},0)});
 draw();
 </script></body></html>
