@@ -20,6 +20,7 @@ input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;back
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips button{padding:4px 10px;font-size:13px}
 .tg{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.tg .ok{background:var(--ok);color:#fff;border-color:var(--ok)}
 .m{padding:8px 10px;border-radius:10px;background:var(--a2);margin-bottom:10px;font-size:14px}.e{color:var(--bad)}
+select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);margin-bottom:8px;font:inherit;color:var(--tx)}
 .ak{margin:8px 0;font-size:14px}.ak label{display:flex;gap:8px;align-items:flex-start}.ak input{width:auto;margin:4px 0 0}
 </style></head><body><div class="w">
 <div class="hero"><div class="cap">🎓</div><h1>منصة الدفعة 14</h1><p>كلية الشريعة · جامعة لعيون</p><small>اللجنة التحضيرية لحفل التخرج</small></div>
@@ -29,6 +30,8 @@ input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;back
 // ضع هنا بيانات مشروعك من Supabase: Project Settings > API
 const SB_URL="https://vutvenqcojhulckctotx.supabase.co",SB_KEY="sb_publishable_HGvK1xc35h8XOU-a1lNRSw_zcg-c8gm";
 const sb=supabase.createClient(SB_URL,SB_KEY);
+const MJ=["أصول الفقه","القانون الخاص","الاقتصاد الإسلامي"];
+const mSel=id=>`<select id="${id}"><option value="">اختر التخصص</option>${MJ.map(m=>`<option>${m}</option>`).join("")}</select>`;
 const EQ=[["gown","لباس التخرج"],["cap","القبعة"],["card","بطاقة الدخول"],["gift","الهدية/الدرع"]];
 let uid=null,me=null,adm=false,tab="home",fil="",q="",msg="",err="";
 let S={},P={},E={},A={},cfg={date:"2027-05-28",fee:0};
@@ -38,7 +41,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const nf=n=>Number(n||0).toLocaleString("en-US");
 const ids=()=>Object.keys(S);
 const ranked=()=>ids().filter(i=>P[i]).sort((a,b)=>P[a].paidAt-P[b].paidAt);
-const majors=()=>[...new Set(ids().map(i=>S[i].major))].sort();
+const majors=()=>MJ;
 async function load(){
  const g=t=>sb.from(t).select("*");
  const [s,p,e,a,c,ad]=await Promise.all([g("students"),g("payments"),g("equipment"),g("acks"),g("settings").eq("id",1).maybeSingle(),sb.from("admins").select("user_id").eq("user_id",uid).maybeSingle()]);
@@ -60,7 +63,7 @@ function draw(){
  if(!uid)h=login();else if(tab==="home")h=home();else if(tab==="reg")h=regv();else if(tab==="rec")h=rec();else if(tab==="honor")h=honor();else h=admin();
  $("v").innerHTML=h;bind();tick();
 }
-function login(){return `${err?`<div class="m e">${esc(err)}</div>`:""}${msg?`<div class="m">${esc(msg)}</div>`:""}<div class="c"><h2>تسجيل الدخول</h2><input id="lu" placeholder="رقم التسجيل" inputmode="numeric" dir="ltr"><input id="lp" type="password" placeholder="كلمة المرور" dir="ltr"><button class="pri" id="lg">دخول</button></div><div class="c"><h2>حساب جديد (أول مرة فقط)</h2><input id="sn" placeholder="الاسم الكامل"><input id="sm" placeholder="التخصص"><input id="sr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric" dir="ltr"><input id="sp" type="password" placeholder="كلمة مرور (6 أحرف فأكثر)" dir="ltr"><button id="su">إنشاء الحساب</button></div>`}
+function login(){return `${err?`<div class="m e">${esc(err)}</div>`:""}${msg?`<div class="m">${esc(msg)}</div>`:""}<div class="c"><h2>تسجيل الدخول</h2><input id="lu" placeholder="رقم التسجيل" inputmode="numeric" dir="ltr"><input id="lp" type="password" placeholder="كلمة المرور" dir="ltr"><button class="pri" id="lg">دخول</button></div><div class="c"><h2>حساب جديد (أول مرة فقط)</h2><input id="sn" placeholder="الاسم الكامل">${mSel("sm")}<input id="sr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric" dir="ltr"><input id="sp" type="password" placeholder="كلمة مرور (6 أحرف فأكثر)" dir="ltr"><button id="su">إنشاء الحساب</button></div>`}
 function home(){
  const r=ranked(),tot=r.reduce((a,i)=>a+Number(P[i].amount||0),0),del=ids().filter(i=>E[i]&&EQ.every(([k])=>E[i][k])).length;
  return `${err?`<div class="m e">${esc(err)}</div>`:""}<div class="c"><h2>الوقت المتبقي للحفل</h2><div class="cd" id="cd"></div><div class="sub" style="margin:8px 0 0;text-align:center">${esc(cfg.date)}</div></div>
@@ -69,7 +72,7 @@ function home(){
 function regv(){
  const s=S[me];
  if(s)return `<div class="c"><h2>تم تسجيلك ✅</h2><div class="i">${esc(s.name)}<small>${esc(s.major)} · رقم التسجيل ${esc(s.reg)}</small></div><div class="m" style="margin-top:10px">${P[me]?`دفعت الرسوم، ترتيبك في لائحة التكريم: <b>${nf(ranked().indexOf(me)+1)}</b>`:"لم تُسجَّل رسومك بعد، تواصل مع اللجنة المالية."}</div></div>`;
- return `<div class="c"><h2>تسجيل طالب متخرج</h2>${msg?`<div class="m">${esc(msg)}</div>`:""}${err?`<div class="m e">${esc(err)}</div>`:""}<input id="fn" placeholder="الاسم الكامل"><input id="fm" placeholder="التخصص"><input id="fr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric"><button class="pri" id="go">تسجيل</button></div>`;
+ return `<div class="c"><h2>تسجيل طالب متخرج</h2>${msg?`<div class="m">${esc(msg)}</div>`:""}${err?`<div class="m e">${esc(err)}</div>`:""}<input id="fn" placeholder="الاسم الكامل">${mSel("fm")}<input id="fr" placeholder="رقم التسجيل في الجامعة" inputmode="numeric"><button class="pri" id="go">تسجيل</button></div>`;
 }
 function rec(){
  const s=S[me];
@@ -87,7 +90,7 @@ function honor(){
 function admin(){
  const l=ids().filter(i=>(!q||(S[i].name+S[i].reg+S[i].major).includes(q))).sort((a,b)=>S[a].name.localeCompare(S[b].name,"ar"));
  return `<div class="c"><h2>الإعدادات</h2><input id="cdt" type="date" value="${esc(cfg.date)}"><input id="cfe" type="number" placeholder="رسوم التخرج" value="${cfg.fee||""}"><button class="sm" id="svc">حفظ</button> <button class="sm" id="csv">تصدير CSV</button></div>
- <div class="c"><h2>إضافة طالب يدوياً</h2>${err?`<div class="m e">${esc(err)}</div>`:""}<input id="an" placeholder="الاسم"><input id="am" placeholder="التخصص"><input id="ar" placeholder="رقم التسجيل" inputmode="numeric"><button id="adda">إضافة</button></div>
+ <div class="c"><h2>إضافة طالب يدوياً</h2>${err?`<div class="m e">${esc(err)}</div>`:""}<input id="an" placeholder="الاسم">${mSel("am")}<input id="ar" placeholder="رقم التسجيل" inputmode="numeric"><button id="adda">إضافة</button></div>
  <div class="c"><h2>الطلاب (${nf(l.length)})</h2><input id="sq" placeholder="بحث بالاسم أو الرقم أو التخصص" value="${esc(q)}">${l.map(i=>`<div class="r" style="align-items:flex-start"><div class="i"><b>${esc(S[i].name)}</b><small>${esc(S[i].major)} · ${esc(S[i].reg)}${A[i]?` · ✅ أقرّ بالاستلام ${new Date(A[i].at).toLocaleDateString("en-GB")} <button class="sm bad" data-a="${i}">إلغاء</button>`:""}</small>
  <div class="tg"><button class="sm ${P[i]?"ok":""}" data-p="${i}">${P[i]?"دفع ✔ (إلغاء)":"تسجيل الدفع"}</button>${EQ.map(([k,n])=>`<button class="sm ${E[i]&&E[i][k]?"ok":""}" data-e="${i}|${k}">${n}</button>`).join("")}<button class="sm bad" data-d="${i}">حذف</button></div></div></div>`).join("")}</div>`;
 }
