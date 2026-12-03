@@ -48,11 +48,12 @@ async function load(){
  if(s.error)err="تعذر قراءة البيانات ("+s.error.message+")";
  S={};P={};E={};A={};me=null;
  (s.data||[]).forEach(r=>{S[r.id]=r;if(r.user_id===uid)me=r.id});
- (p.data||[]).forEach(r=>P[r.student_id]={paidAt:+new Date(r.paid_at),amount:r.amount});
+ (p.data||[]).forEach(r=>P[r.student_id]={paidAt:+new Date(r.paid_at),amount:0});
  (e.data||[]).forEach(r=>E[r.student_id]=r);
  (a.data||[]).forEach(r=>A[r.student_id]={at:+new Date(r.at),items:r.items});
- if(c.data)cfg={date:c.data.event_date,fee:c.data.fee};
+ if(c.data)cfg={...cfg,date:c.data.event_date};
  adm=!!ad.data;
+ if(adm){const [pa,as]=await Promise.all([g("payment_amounts"),g("admin_settings").eq("id",1).maybeSingle()]);(pa.data||[]).forEach(r=>{if(P[r.student_id])P[r.student_id].amount=r.amount});if(as.data)cfg.fee=as.data.fee}
 }
 async function run(f){err="";try{const r=await f();if(r&&r.error)throw r.error}catch(x){err=x.code==="23505"?"مسجَّل من قبل (رقم التسجيل أو حسابك)":"تعذر تنفيذ العملية"}await load();draw()}
 function draw(){
@@ -67,7 +68,7 @@ function login(){return `${err?`<div class="m e">${esc(err)}</div>`:""}${msg?`<d
 function home(){
  const r=ranked(),tot=r.reduce((a,i)=>a+Number(P[i].amount||0),0),del=ids().filter(i=>E[i]&&EQ.every(([k])=>E[i][k])).length;
  return `${err?`<div class="m e">${esc(err)}</div>`:""}<div class="c"><h2>الوقت المتبقي للحفل</h2><div class="cd" id="cd"></div><div class="sub" style="margin:8px 0 0;text-align:center">${esc(cfg.date)}</div></div>
- <div class="c"><h2>الإحصائيات</h2><div class="st"><div><b>${nf(ids().length)}</b><span>طالب مسجَّل</span></div><div><b>${nf(r.length)}</b><span>دفعوا الرسوم</span></div><div><b>${nf(ids().length-r.length)}</b><span>لم يدفعوا بعد</span></div><div><b>${nf(tot)}</b><span>إجمالي المحصَّل</span></div><div><b>${nf(del)}</b><span>استلموا كل المعدات</span></div><div><b>${nf(Object.keys(A).length)}</b><span>أقرّوا باستلام معداتهم</span></div></div></div>`;
+ <div class="c"><h2>الإحصائيات</h2><div class="st"><div><b>${nf(ids().length)}</b><span>طالب مسجَّل</span></div><div><b>${nf(r.length)}</b><span>دفعوا الرسوم</span></div><div><b>${nf(ids().length-r.length)}</b><span>لم يدفعوا بعد</span></div>${adm?`<div><b>${nf(tot)}</b><span>إجمالي المحصَّل</span></div>`:`<div><b>${ids().length?Math.round(r.length*100/ids().length):0}%</b><span>نسبة من دفعوا</span></div>`}<div><b>${nf(del)}</b><span>استلموا كل المعدات</span></div><div><b>${nf(Object.keys(A).length)}</b><span>أقرّوا باستلام معداتهم</span></div></div></div>`;
 }
 function regv(){
  const s=S[me];
@@ -108,11 +109,11 @@ function bind(){
  await load();draw()});
  on("go",()=>add($("fn").value,$("fm").value,$("fr").value,true));
  on("adda",()=>add($("an").value,$("am").value,$("ar").value,false));
- on("svc",()=>run(()=>sb.from("settings").upsert({id:1,event_date:$("cdt").value||cfg.date,fee:Number($("cfe").value||0)})));
+ on("svc",()=>run(async()=>{const x=await sb.from("settings").upsert({id:1,event_date:$("cdt").value||cfg.date});if(x.error)return x;return sb.from("admin_settings").upsert({id:1,fee:Number($("cfe").value||0)})}));
  on("csv",csv);
  on("ack",()=>{if(!$("ackc").checked)return;if(!confirm("بعد التأكيد لا يمكنك التراجع، هل أنت متأكد؟"))return;run(()=>sb.from("acks").insert({student_id:me,items:EQ.filter(([k])=>E[me]&&E[me][k]).map(e=>e[0])}))});
  const sq=$("sq");if(sq)sq.oninput=()=>{q=sq.value;const p=sq.selectionStart;draw();const n=$("sq");n.focus();n.setSelectionRange(p,p)};
- document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const i=b.dataset.p;run(()=>P[i]?sb.from("payments").delete().eq("student_id",i):sb.from("payments").upsert({student_id:i,amount:cfg.fee||0}))});
+ document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const i=b.dataset.p;run(async()=>{if(P[i]){await sb.from("payment_amounts").delete().eq("student_id",i);return sb.from("payments").delete().eq("student_id",i)}const x=await sb.from("payments").upsert({student_id:i});if(x.error)return x;return sb.from("payment_amounts").upsert({student_id:i,amount:cfg.fee||0})})});
  document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>{const[i,k]=b.dataset.e.split("|");const c={gown:false,cap:false,card:false,gift:false,...(E[i]||{}),student_id:i};c[k]=!c[k];run(()=>sb.from("equipment").upsert(c))});
  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>run(()=>sb.from("acks").delete().eq("student_id",b.dataset.a)));
  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{if(confirm("حذف هذا الطالب؟"))run(()=>sb.from("students").delete().eq("id",b.dataset.d))});
